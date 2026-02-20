@@ -2,350 +2,267 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Простой чат</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Облачный чат</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 20px; }
-        .chat-container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .chat-container { width: 100%; max-width: 800px; background: white; border-radius: 20px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
         h1 { text-align: center; color: #1a73e8; margin-bottom: 20px; }
-        .status {
-            text-align: center;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-        .messages {
-            height: 400px;
-            overflow-y: auto;
-            border: 2px solid #e9ecef;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 20px;
-        }
-        .message {
-            margin: 10px 0;
-            padding: 10px 15px;
-            border-radius: 15px;
-            max-width: 70%;
-        }
-        .my-message {
-            background: #1a73e8;
-            color: white;
-            margin-left: auto;
-        }
-        .other-message {
-            background: #f1f3f4;
-            color: black;
-            margin-right: auto;
-        }
-        .system-message {
-            text-align: center;
-            color: #666;
-            font-style: italic;
-            margin: 10px 0;
-        }
-        .input-area {
-            display: flex;
-            gap: 10px;
-        }
-        input {
-            flex: 1;
-            padding: 12px;
-            border: 2px solid #e9ecef;
-            border-radius: 25px;
-            font-size: 16px;
-        }
-        button {
-            padding: 12px 25px;
-            background: #1a73e8;
-            color: white;
-            border: none;
-            border-radius: 25px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        button:hover { background: #1557b0; }
-        .user-list {
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-        .user-item {
-            display: inline-block;
-            background: #e3f2fd;
-            padding: 5px 15px;
-            margin: 3px;
-            border-radius: 20px;
-            font-size: 14px;
-        }
+        .status { text-align: center; padding: 15px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; transition: all 0.3s; }
+        .status.online { background: #d4edda; color: #155724; }
+        .status.offline { background: #f8d7da; color: #721c24; }
+        .status.connecting { background: #fff3cd; color: #856404; }
+        .users-panel { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        .users-title { font-weight: bold; margin-bottom: 10px; color: #495057; }
+        .users-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .user-tag { background: #e3f2fd; padding: 8px 16px; border-radius: 25px; font-size: 14px; font-weight: 500; color: #1a73e8; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .messages-area { height: 400px; overflow-y: auto; border: 2px solid #e9ecef; border-radius: 10px; padding: 15px; margin-bottom: 20px; background: #fafafa; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 70%; padding: 12px 16px; border-radius: 18px; word-wrap: break-word; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message-own { align-self: flex-end; background: #1a73e8; color: white; border-bottom-right-radius: 5px; }
+        .message-other { align-self: flex-start; background: white; color: black; border-bottom-left-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .system-message { align-self: center; background: #e9ecef; color: #6c757d; font-size: 14px; font-style: italic; padding: 8px 16px; border-radius: 20px; max-width: 90%; text-align: center; }
+        .message-sender { font-size: 12px; font-weight: bold; margin-bottom: 4px; opacity: 0.8; }
+        .message-time { font-size: 10px; text-align: right; margin-top: 4px; opacity: 0.7; }
+        .input-area { display: flex; gap: 10px; align-items: center; }
+        .message-input { flex: 1; padding: 15px; border: 2px solid #e9ecef; border-radius: 30px; font-size: 16px; outline: none; transition: border-color 0.3s; }
+        .message-input:focus { border-color: #1a73e8; }
+        .send-btn { padding: 15px 30px; background: #1a73e8; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .send-btn:hover:not(:disabled) { background: #1557b0; transform: scale(1.05); }
+        .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+        .message-input:disabled { background: #e9ecef; cursor: not-allowed; }
+        .connection-info { text-align: center; font-size: 14px; color: #6c757d; margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6; }
     </style>
 </head>
 <body>
-    <div class="chat-container" id="chatContainer">
-        <h1>💬 Мой чат</h1>
+    <div class="chat-container">
+        <h1>☁️ Облачный чат</h1>
         
-        <div class="status" id="status">
-            🔴 Не в сети
+        <div id="status" class="status offline">
+            🔴 Отключено от сервера
         </div>
-
-        <div class="user-list" id="userList">
-            <strong>👥 Онлайн:</strong> <span id="userCount">0</span>
-            <div id="users" style="margin-top: 10px;"></div>
+        
+        <div class="users-panel">
+            <div class="users-title">👥 Участники онлайн (<span id="userCount">0</span>)</div>
+            <div class="users-list" id="usersList"></div>
         </div>
-
-        <div class="messages" id="messages">
-            <div class="system-message">Добро пожаловать в чат!</div>
+        
+        <div class="messages-area" id="messagesArea">
+            <div class="system-message">🔄 Подключение к серверу...</div>
         </div>
-
+        
         <div class="input-area">
-            <input type="text" id="messageInput" placeholder="Введите сообщение..." disabled>
-            <button id="sendButton" onclick="sendMessage()" disabled>Отправить</button>
+            <input type="text" id="messageInput" class="message-input" placeholder="Введите сообщение..." disabled>
+            <button id="sendBtn" class="send-btn" onclick="sendMessage()" disabled>Отправить</button>
+        </div>
+        
+        <div class="connection-info" id="connectionInfo">
+            Сервер: wss://pythonserver-p1tb.onrender.com
         </div>
     </div>
 
     <script>
-        // === НАСТРОЙКИ ===
-        const CHAT_ID = 'my_chat_' + window.location.hostname; // Уникальный ID чата
-        const STORAGE_URL = 'https://api.jsonbin.io/v3/b'; // Бесплатное JSON-хранилище
+        // ========== НАСТРОЙКИ ==========
+        const SERVER_URL = 'wss://pythonserver-p1tb.onrender.com';
         
-        // Создаем или получаем ID хранилища
-        let binId = localStorage.getItem('binId');
-        let apiKey = '$2a$10$32XqZQXzRqZQXzRqZQXzRu'; // Публичный ключ (можно использовать)
-
-        // Состояние чата
-        let username = localStorage.getItem('username') || '';
-        let userId = localStorage.getItem('userId') || generateId();
-        let messages = [];
+        // ========== ПЕРЕМЕННЫЕ ==========
+        let userId = localStorage.getItem('userId');
+        let username = localStorage.getItem('username');
+        let ws = null;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
         let users = {};
 
-        // Генерация ID
-        function generateId() {
-            return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
-        }
-
-        // Запрос имени при входе
+        // ========== ЗАПРОС ИМЕНИ ПРИ ПЕРВОМ ВХОДЕ ==========
         if (!username) {
-            username = prompt('Введите ваше имя:');
+            username = prompt('Введите ваше имя:', 'Гость_' + Math.floor(Math.random() * 1000));
             if (!username) username = 'Гость_' + Math.floor(Math.random() * 1000);
             localStorage.setItem('username', username);
+        }
+        
+        if (!userId) {
+            userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
             localStorage.setItem('userId', userId);
         }
 
-        // Обновление статуса
-        function setStatus(online) {
-            const status = document.getElementById('status');
-            if (online) {
-                status.innerHTML = '🟢 В сети';
-                status.style.background = '#d4edda';
-                status.style.color = '#155724';
+        // ========== ФУНКЦИИ ==========
+        function updateStatus(state, message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status ' + state;
+            
+            if (state === 'online') {
+                statusDiv.innerHTML = '🟢 ' + message;
+            } else if (state === 'connecting') {
+                statusDiv.innerHTML = '🟡 ' + message;
             } else {
-                status.innerHTML = '🔴 Не в сети';
-                status.style.background = '#f8d7da';
-                status.style.color = '#721c24';
+                statusDiv.innerHTML = '🔴 ' + message;
             }
         }
 
-        // Добавление сообщения
-        function addMessage(text, sender, isMyMessage = false) {
-            const messagesDiv = document.getElementById('messages');
+        function addSystemMessage(text) {
+            const messagesArea = document.getElementById('messagesArea');
             const div = document.createElement('div');
-            div.className = `message ${isMyMessage ? 'my-message' : 'other-message'}`;
-            
-            const time = new Date().toLocaleTimeString().substr(0,5);
-            
-            if (sender === 'system') {
-                div.className = 'system-message';
-                div.textContent = text;
-            } else {
-                div.innerHTML = `
-                    <strong>${sender}</strong><br>
-                    ${text}<br>
-                    <small style="opacity:0.7;">${time}</small>
-                `;
-            }
-            
-            messagesDiv.appendChild(div);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            div.className = 'system-message';
+            div.textContent = text;
+            messagesArea.appendChild(div);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
         }
 
-        // Отправка сообщения
+        function addMessage(text, sender, isOwn) {
+            const messagesArea = document.getElementById('messagesArea');
+            const div = document.createElement('div');
+            div.className = `message ${isOwn ? 'message-own' : 'message-other'}`;
+            
+            const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            
+            if (!isOwn) {
+                div.innerHTML = `<div class="message-sender">${sender}</div><div>${escapeHtml(text)}</div><div class="message-time">${time}</div>`;
+            } else {
+                div.innerHTML = `<div>${escapeHtml(text)}</div><div class="message-time">${time}</div>`;
+            }
+            
+            messagesArea.appendChild(div);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateUsersList() {
+            const usersListDiv = document.getElementById('usersList');
+            const userCountSpan = document.getElementById('userCount');
+            
+            const userArray = Object.values(users);
+            userCountSpan.textContent = userArray.length;
+            
+            usersListDiv.innerHTML = userArray.map(u => 
+                `<span class="user-tag">${escapeHtml(u.username)}</span>`
+            ).join('');
+        }
+
+        // ========== ПОДКЛЮЧЕНИЕ К СЕРВЕРУ ==========
+        function connect() {
+            updateStatus('connecting', 'Подключение к серверу...');
+            
+            try {
+                ws = new WebSocket(SERVER_URL);
+                
+                ws.onopen = () => {
+                    console.log('WebSocket открыт');
+                    reconnectAttempts = 0;
+                    updateStatus('online', 'Подключено к серверу');
+                    
+                    document.getElementById('messageInput').disabled = false;
+                    document.getElementById('sendBtn').disabled = false;
+                    
+                    // Отправляем информацию о себе
+                    ws.send(JSON.stringify({
+                        type: 'join',
+                        userId: userId,
+                        username: username
+                    }));
+                    
+                    addSystemMessage(`✅ Вы вошли как ${username}`);
+                };
+                
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        
+                        if (data.type === 'users') {
+                            users = data.users;
+                            updateUsersList();
+                        }
+                        else if (data.type === 'message') {
+                            addMessage(data.text, data.username, data.userId === userId);
+                        }
+                        else if (data.type === 'system') {
+                            addSystemMessage(data.text);
+                        }
+                    } catch (e) {
+                        console.error('Ошибка обработки сообщения:', e);
+                    }
+                };
+                
+                ws.onclose = () => {
+                    console.log('WebSocket закрыт');
+                    updateStatus('offline', 'Отключено от сервера');
+                    
+                    document.getElementById('messageInput').disabled = true;
+                    document.getElementById('sendBtn').disabled = true;
+                    
+                    addSystemMessage('🔴 Соединение с сервером потеряно');
+                    
+                    // Пытаемся переподключиться
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        reconnectAttempts++;
+                        const delay = Math.min(3000 * reconnectAttempts, 10000);
+                        addSystemMessage(`🔄 Попытка переподключения через ${delay/1000}с... (${reconnectAttempts}/${maxReconnectAttempts})`);
+                        setTimeout(connect, delay);
+                    } else {
+                        addSystemMessage('❌ Не удалось подключиться к серверу. Обновите страницу.');
+                    }
+                };
+                
+                ws.onerror = (error) => {
+                    console.error('WebSocket ошибка:', error);
+                    updateStatus('offline', 'Ошибка подключения');
+                };
+                
+            } catch (error) {
+                console.error('Ошибка создания WebSocket:', error);
+                updateStatus('offline', 'Ошибка подключения');
+            }
+        }
+
+        // ========== ОТПРАВКА СООБЩЕНИЯ ==========
         function sendMessage() {
             const input = document.getElementById('messageInput');
             const text = input.value.trim();
             
-            if (!text) return;
-            
-            // Показываем своё сообщение
-            addMessage(text, username, true);
-            
-            // Сохраняем в хранилище
-            saveMessage({
-                text: text,
-                sender: username,
-                senderId: userId,
-                time: Date.now()
-            });
-            
-            input.value = '';
+            if (text && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'message',
+                    text: text,
+                    username: username,
+                    userId: userId
+                }));
+                
+                addMessage(text, username, true);
+                input.value = '';
+            } else if (!text) {
+                // Ничего не делаем
+            } else {
+                addSystemMessage('⚠️ Нет соединения с сервером');
+            }
         }
 
-        // Сохранение сообщения
-        function saveMessage(msg) {
-            messages.push(msg);
-            
-            // Сохраняем в localStorage как резерв
-            localStorage.setItem('messages_' + CHAT_ID, JSON.stringify(messages.slice(-50)));
-            
-            // Пытаемся сохранить в облако
-            fetch(`${STORAGE_URL}/${binId || ''}`, {
-                method: binId ? 'PUT' : 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Master-Key': apiKey
-                },
-                body: JSON.stringify({
-                    messages: messages.slice(-50),
-                    users: users
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (!binId && data.metadata?.id) {
-                    binId = data.metadata.id;
-                    localStorage.setItem('binId', binId);
+        // ========== ОБРАБОТЧИКИ ==========
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // ========== ЗАПУСК ==========
+        connect();
+
+        // ========== ПРОВЕРКА ЖИВОСТИ СЕРВЕРА ==========
+        // Пытаемся "разбудить" сервер, если он спит
+        fetch('https://pythonserver-p1tb.onrender.com/health')
+            .then(response => {
+                if (response.ok) {
+                    console.log('Сервер проснулся');
                 }
             })
             .catch(() => {
-                // Если облако недоступно - работаем локально
-                console.log('Работаем в офлайн-режиме');
+                console.log('Сервер еще спит, ждем...');
             });
-        }
-
-        // Загрузка сообщений
-        function loadMessages() {
-            // Сначала из localStorage
-            const saved = localStorage.getItem('messages_' + CHAT_ID);
-            if (saved) {
-                messages = JSON.parse(saved);
-                messages.forEach(msg => {
-                    addMessage(msg.text, msg.sender, msg.senderId === userId);
-                });
-            }
-            
-            // Потом из облака
-            if (binId) {
-                fetch(`${STORAGE_URL}/${binId}/latest`, {
-                    headers: { 'X-Master-Key': apiKey }
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.record?.messages) {
-                        messages = data.record.messages;
-                        document.getElementById('messages').innerHTML = '';
-                        messages.forEach(msg => {
-                            addMessage(msg.text, msg.sender, msg.senderId === userId);
-                        });
-                    }
-                })
-                .catch(() => {});
-            }
-        }
-
-        // Обновление списка пользователей
-        function updateUserList() {
-            const userDiv = document.getElementById('users');
-            const countSpan = document.getElementById('userCount');
-            
-            users[userId] = {
-                name: username,
-                lastSeen: Date.now()
-            };
-            
-            // Очищаем старых пользователей (неактивных больше 30 сек)
-            const now = Date.now();
-            Object.keys(users).forEach(id => {
-                if (now - users[id].lastSeen > 30000) {
-                    delete users[id];
-                }
-            });
-            
-            const onlineUsers = Object.values(users);
-            countSpan.textContent = onlineUsers.length;
-            
-            userDiv.innerHTML = onlineUsers.map(u => 
-                `<span class="user-item">${u.name}</span>`
-            ).join('');
-        }
-
-        // Heartbeat - показываем что мы онлайн
-        function heartbeat() {
-            users[userId] = {
-                name: username,
-                lastSeen: Date.now()
-            };
-            
-            // Сохраняем в localStorage
-            localStorage.setItem('users_' + CHAT_ID, JSON.stringify(users));
-            
-            updateUserList();
-        }
-
-        // Инициализация
-        function init() {
-            setStatus(true);
-            
-            // Активируем ввод
-            document.getElementById('messageInput').disabled = false;
-            document.getElementById('sendButton').disabled = false;
-            
-            // Загружаем сообщения
-            loadMessages();
-            
-            // Загружаем пользователей
-            const savedUsers = localStorage.getItem('users_' + CHAT_ID);
-            if (savedUsers) {
-                users = JSON.parse(savedUsers);
-            }
-            
-            // Запускаем heartbeat
-            heartbeat();
-            setInterval(heartbeat, 10000);
-            
-            // Проверяем новых сообщения каждые 3 секунды
-            setInterval(() => {
-                if (binId) {
-                    fetch(`${STORAGE_URL}/${binId}/latest`, {
-                        headers: { 'X-Master-Key': apiKey }
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.record?.messages?.length > messages.length) {
-                            // Есть новые сообщения
-                            const newMessages = data.record.messages.slice(messages.length);
-                            newMessages.forEach(msg => {
-                                if (!messages.find(m => m.time === msg.time)) {
-                                    addMessage(msg.text, msg.sender, msg.senderId === userId);
-                                }
-                            });
-                            messages = data.record.messages;
-                        }
-                    })
-                    .catch(() => {});
-                }
-            }, 3000);
-        }
-
-        // Запуск
-        init();
     </script>
 </body>
 </html>
